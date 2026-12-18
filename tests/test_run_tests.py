@@ -5,6 +5,7 @@ import json
 import sys
 import unittest
 from contextlib import redirect_stdout
+from unittest.mock import patch
 
 from helpers import TempProject, load
 
@@ -23,6 +24,20 @@ class RunTestsTests(TempProject):
         self.assertEqual(rt.detect(self.root), [])
         self.write("package.json", json.dumps({"scripts": {"test": "vitest run"}}))
         self.assertEqual(rt.detect(self.root)[0], ("node", ["npm", "test"]))
+
+    def test_detect_deno(self):
+        self.write("deno.json", "{}")
+        with patch.object(rt, "_has", return_value=True):
+            self.assertEqual(rt.detect(self.root), [("deno", ["deno", "test"])])
+            self.write("deno.json", '{"tasks":{"test":"deno test --allow-read"}}')
+            self.assertEqual(rt.detect(self.root), [("deno", ["deno", "task", "test"])])
+        with patch.object(rt, "_has", return_value=False):
+            self.assertEqual(rt.detect(self.root), [])
+
+    def test_detect_deno_jsonc_tasks(self):
+        self.write("deno.jsonc", '{ // tasks\n"tasks": {"test": "deno test https://example.test/",}, }')
+        with patch.object(rt, "_has", return_value=True):
+            self.assertEqual(rt.detect(self.root), [("deno", ["deno", "task", "test"])])
 
     def test_detect_go_cargo_make(self):
         self.write("Makefile", "test:\n\techo hi\n")
