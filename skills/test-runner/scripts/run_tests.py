@@ -41,6 +41,23 @@ def _has(cmd: str) -> bool:
     return shutil.which(cmd) is not None
 
 
+def _deno_has_test_task(config: Path) -> bool:
+    try:
+        source = config.read_text(encoding="utf-8")
+        if config.suffix == ".jsonc":
+            # Match strings first so URLs and comment-like text in tasks survive.
+            strings = r'"(?:\\.|[^"\\])*"'
+            source = re.sub(strings + r"|//[^\r\n]*|/\*[\s\S]*?\*/",
+                            lambda match: match[0] if match[0].startswith('"') else " ", source)
+            source = re.sub(strings + r"|,(?=\s*[}\]])",
+                            lambda match: match[0] if match[0].startswith('"') else "", source)
+        data = json.loads(source)
+    except (OSError, ValueError):
+        return False
+    tasks = data.get("tasks") if isinstance(data, dict) else None
+    return isinstance(tasks, dict) and "test" in tasks
+
+
 def detect(root: Path) -> list[tuple[str, list[str]]]:
     """Return [(stack, command)] in priority order."""
     found: list[tuple[str, list[str]]] = []
@@ -62,6 +79,12 @@ def detect(root: Path) -> list[tuple[str, list[str]]]:
             else:
                 runner = ["npm"]
             found.append(("node", runner + ["test"]))  # CI=1 below stops jest/vitest watch mode
+
+    deno_config = next((root / name for name in ("deno.json", "deno.jsonc")
+                        if (root / name).is_file()), None)
+    if deno_config is not None and _has("deno"):
+        command = ["deno", "task", "test"] if _deno_has_test_task(deno_config) else ["deno", "test"]
+        found.append(("deno", command))
 
     py_markers = ["pytest.ini", "conftest.py", "tox.ini", "setup.cfg", "pyproject.toml", "setup.py"]
     has_py_tests = any((root / d).is_dir() for d in ("tests", "test")) or list(root.glob("test_*.py")) or list(root.glob("*_test.py"))

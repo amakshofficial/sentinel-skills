@@ -4,7 +4,7 @@ description: >-
   Find and run a project's tests with one command and get a short summary
   (pass/fail, counts, the failing lines) instead of thousands of log lines. Use
   after any code change, before committing, when the user says "run the tests" or
-  "does it still work", and inside code reviews. Detects npm/pnpm/yarn/bun,
+  "does it still work", and inside code reviews. Detects npm/pnpm/yarn/bun, Deno,
   pytest/unittest, go test, cargo test, Gradle, Maven, dotnet test, RSpec,
   PHPUnit, swift test, Flutter/Dart and make test.
 ---
@@ -25,6 +25,9 @@ python3 $SKILLS/test-runner/scripts/run_tests.py . --cmd "npm run test:unit"
 
 Output: `PASS`/`FAIL`, exit code, duration, the runner's summary lines, and on failure
 the matching error lines (with log line numbers) plus the last 40 lines.
+
+Deno projects use `deno task test` when a test task is configured, or
+`deno test` otherwise.
 
 ## 2. Dig into a failure cheaply
 
